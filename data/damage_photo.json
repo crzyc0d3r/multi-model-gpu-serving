@@ -1,0 +1,28 @@
+{
+  "note": "Structured stand-in for the claim damage photograph. Regions carry descriptive tags and pixel boxes so a zero-shot detector can be simulated without real pixels.",
+  "file_name": "claim_damage_photo.jpg",
+  "width": 1600,
+  "height": 1200,
+  "regions": [
+    {
+      "box": [120, 610, 1180, 940],
+      "tags": ["standing water", "murky floodwater", "submerged floor", "flooded living room"]
+    },
+    {
+      "box": [90, 180, 1500, 330],
+      "tags": ["water line stain", "stained drywall", "high water mark on wall"]
+    },
+    {
+      "box": [140, 660, 760, 930],
+      "tags": ["warped flooring", "buckled hardwood planks", "swollen floorboards"]
+    },
+    {
+      "box": [960, 420, 1420, 860],
+      "tags": ["overturned sofa", "soaked furniture", "waterlogged upholstery"]
+    },
+    {
+      "box": [40, 60, 420, 300],
+      "tags": ["window", "curtains", "daylight"]
+    }
+  ]
+}
