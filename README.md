@@ -1,7 +1,8 @@
-# multi-model-gpu-serving
+# Simulating multiple models on one GPU
 
-Serve five specialized models on one GPU: a runnable, CPU-only simulation of the
-serving layer that makes small-model pipelines cheap.
+Simulate five specialized models sharing one GPU. This CPU-only demo shows how scheduling and model placement affect the cost of serving a pipeline.
+
+[Run the project](#run-it) · [Code map](#code-map)
 
 Production AI systems are moving from a single large model doing everything to
 several smaller models, each doing one job: one parses the document, the next
@@ -67,52 +68,27 @@ models: loading, eviction, queueing, batching, and the economics.
 
 | File | Responsibility |
 | ---- | -------------- |
-| `main.py` | CLI entry point: `demo`, `compare`, `serve`, `catalog` |
-| `mmserve/catalog.py` | Model catalog: each model packaged with its serving configuration |
-| `mmserve/clock.py` | Virtual clock; all GPU work advances simulated time deterministically |
-| `mmserve/gpu.py` | Simulated GPU: memory ledger, busy-time accounting, utilization |
-| `mmserve/manager.py` | On-demand model loading and LRU eviction against the memory budget |
-| `mmserve/batching.py` | Cost-aware batching vs fixed-count batching; padding-waste accounting |
-| `mmserve/queueing.py` | Shared queue and gateway; residency-aware, starvation-safe scheduling |
-| `mmserve/models.py` | CPU stand-ins for the five model families (parser, NER, reranker, detector, generator) |
-| `mmserve/engine.py` | The engine: ties queue, batcher, manager, and GPU behind `extract` / `score` / `generate` |
-| `mmserve/client.py` | One client for every model; offline in-process mode or HTTP mode |
-| `mmserve/server.py` | HTTP serving layer on port 8080 with `/readyz` health check |
-| `mmserve/pipeline.py` | The five-stage insurance-claim review workflow |
-| `mmserve/comparison.py` | Dedicated vs shared vs bundle-split placement economics; batching policy comparison |
-| `data/proof_of_loss.txt` | Sample claim: sworn proof-of-loss form (raw document text) |
-| `data/repair_estimate.txt` | Sample claim: contractor repair estimate with a line-item table |
-| `data/insurance_policy.txt` | Sample claim: flood policy with the 60-day proof-of-loss clause |
-| `data/damage_photo.json` | Structured stand-in for the damage photograph (regions + tags) |
+| [`main.py`](main.py) | CLI entry point: `demo`, `compare`, `serve`, `catalog` |
+| [`mmserve/catalog.py`](mmserve/catalog.py) | Model catalog: each model packaged with its serving configuration |
+| [`mmserve/clock.py`](mmserve/clock.py) | Virtual clock; all GPU work advances simulated time deterministically |
+| [`mmserve/gpu.py`](mmserve/gpu.py) | Simulated GPU: memory ledger, busy-time accounting, utilization |
+| [`mmserve/manager.py`](mmserve/manager.py) | On-demand model loading and LRU eviction against the memory budget |
+| [`mmserve/batching.py`](mmserve/batching.py) | Cost-aware batching vs fixed-count batching; padding-waste accounting |
+| [`mmserve/queueing.py`](mmserve/queueing.py) | Shared queue and gateway; residency-aware, starvation-safe scheduling |
+| [`mmserve/models.py`](mmserve/models.py) | CPU stand-ins for the five model families (parser, NER, reranker, detector, generator) |
+| [`mmserve/engine.py`](mmserve/engine.py) | The engine: ties queue, batcher, manager, and GPU behind `extract` / `score` / `generate` |
+| [`mmserve/client.py`](mmserve/client.py) | One client for every model; offline in-process mode or HTTP mode |
+| [`mmserve/server.py`](mmserve/server.py) | HTTP serving layer on port 8080 with `/readyz` health check |
+| [`mmserve/pipeline.py`](mmserve/pipeline.py) | The five-stage insurance-claim review workflow |
+| [`mmserve/comparison.py`](mmserve/comparison.py) | Dedicated vs shared vs bundle-split placement economics; batching policy comparison |
+| [`data/proof_of_loss.txt`](data/proof_of_loss.txt) | Sample claim: sworn proof-of-loss form (raw document text) |
+| [`data/repair_estimate.txt`](data/repair_estimate.txt) | Sample claim: contractor repair estimate with a line-item table |
+| [`data/insurance_policy.txt`](data/insurance_policy.txt) | Sample claim: flood policy with the 60-day proof-of-loss clause |
+| [`data/damage_photo.json`](data/damage_photo.json) | Structured stand-in for the damage photograph (regions + tags) |
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    subgraph Client["EngineClient (one object, three primitives)"]
-        E[extract]
-        S[score]
-        G[generate]
-    end
-
-    E --> GW[Gateway]
-    S --> GW
-    G --> GW
-    GW --> Q[Shared queue - one queue sees all the work]
-    Q --> SCH[Scheduler - residency-aware pick]
-    SCH --> B[Cost-aware batcher - group by compute units]
-    B --> MM[Model manager - load on demand, LRU evict]
-    MM --> GPU[(Simulated GPU - memory ledger + busy time)]
-
-    subgraph Catalog["Model catalog (serving config per model)"]
-        C1[docling]
-        C2[gliner2]
-        C3[bge-reranker]
-        C4[grounding-dino]
-        C5[qwen3.5]
-    end
-    Catalog --> MM
-```
+![Simulating multiple models on one GPU · Architecture and data flow](docs/architecture.svg)
 
 ## Run it
 
